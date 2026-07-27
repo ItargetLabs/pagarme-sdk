@@ -149,10 +149,11 @@ echo $bankResponse->url;
 ```php
 <?php
 
+// Aceita orderId (or_...) ou chargeId (ch_...)
 $order = $pagarme->getTransactionById('or_123');
-$status = $pagarme->checkPaymentStatus('or_123');
-$bankData = $pagarme->getBankData('or_123');
-$pixData = $pagarme->checkPixStatus('or_123');
+$status = $pagarme->checkPaymentStatus('ch_123');
+$bankData = $pagarme->getBankData('ch_123');
+$pixData = $pagarme->checkPixStatus('ch_123');
 $pixPayload = $pagarme->getPixPayload('or_123');
 ```
 

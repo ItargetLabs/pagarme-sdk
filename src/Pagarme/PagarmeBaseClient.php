@@ -29,6 +29,10 @@ class PagarmeBaseClient
             throw new DomainException('transactionId is required');
         }
 
+        if ($this->isChargeId($transactionId)) {
+            return $this->getOrderFromChargeId($transactionId);
+        }
+
         return $this->request('GET', 'orders/' . urlencode($transactionId));
     }
 
@@ -110,10 +114,43 @@ class PagarmeBaseClient
         return $this->request('POST', 'orders', ['json' => $payload]);
     }
 
-    protected function getCharge(string $orderId): array
+    protected function getCharge(string $transactionId): array
     {
-        $order = $this->getTransactionById($orderId);
-        return self::extractCharge($order);
+        if ($this->isChargeId($transactionId)) {
+            return $this->request('GET', 'charges/' . urlencode($transactionId));
+        }
+
+        return self::extractCharge($this->getTransactionById($transactionId));
+    }
+
+    /**
+     * Normaliza GET /charges/{id} no formato de order (com charges[])
+     * para manter compatibilidade com extractCharge e os clients.
+     */
+    protected function getOrderFromChargeId(string $chargeId): array
+    {
+        $charge = $this->request('GET', 'charges/' . urlencode($chargeId));
+        $orderId = $this->extractOrderIdFromCharge($charge);
+
+        return [
+            'id' => $orderId !== '' ? $orderId : $chargeId,
+            'status' => $charge['status'] ?? ($charge['order']['status'] ?? null),
+            'charges' => [$charge],
+        ];
+    }
+
+    protected function isChargeId(string $id): bool
+    {
+        return str_starts_with(strtolower($id), 'ch_');
+    }
+
+    protected function extractOrderIdFromCharge(array $charge): string
+    {
+        if (isset($charge['order']) && is_array($charge['order'])) {
+            return (string) ($charge['order']['id'] ?? '');
+        }
+
+        return is_scalar($charge['order_id'] ?? null) ? (string) $charge['order_id'] : '';
     }
 
     protected function buildOrderPayload(
@@ -185,7 +222,23 @@ class PagarmeBaseClient
     protected static function extractCharge(array $order): array
     {
         $charges = $order['charges'] ?? [];
-        return is_array($charges) && is_array($charges[0] ?? null) ? $charges[0] : [];
+        if (is_array($charges) && is_array($charges[0] ?? null)) {
+            return $charges[0];
+        }
+
+        // Resposta já é um charge (GET /charges/{id})
+        if (isset($order['last_transaction']) || self::looksLikeChargePayload($order)) {
+            return $order;
+        }
+
+        return [];
+    }
+
+    private static function looksLikeChargePayload(array $payload): bool
+    {
+        $id = (string) ($payload['id'] ?? '');
+
+        return $id !== '' && str_starts_with(strtolower($id), 'ch_');
     }
 
     protected static function extractLastTransaction(array $charge): array
