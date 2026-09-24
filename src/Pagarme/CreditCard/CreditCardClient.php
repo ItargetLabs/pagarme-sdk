@@ -102,13 +102,22 @@ final class CreditCardClient extends PagarmeBaseClient
 
     private function buildCardPayload(CreditCardRequest $request): array
     {
-        return [
+        $card = [
             'number' => $request->creditCard->number,
             'holder_name' => $request->creditCard->holderName,
             'exp_month' => (int) $request->creditCard->expirationMonth,
             'exp_year' => (int) $request->creditCard->expirationYear,
             'cvv' => $request->creditCard->securityCode,
         ];
+
+        if ($request->customer->address !== null) {
+            $billingAddress = $this->buildAddressPayload($request->customer->address);
+            if ($billingAddress !== null) {
+                $card['billing_address'] = $billingAddress;
+            }
+        }
+
+        return $card;
     }
 
     private function withSplit(array $payment, array $affiliates): array

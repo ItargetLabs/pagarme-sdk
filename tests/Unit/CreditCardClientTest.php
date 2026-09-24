@@ -7,6 +7,7 @@ namespace PagarmeSdk\Tests\Unit;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use PagarmeSdk\Address;
 use PagarmeSdk\CreditCard\CreditCard;
@@ -22,6 +23,7 @@ final class CreditCardClientTest extends TestCase
 {
     public function testCreateCreditCardPayment(): void
     {
+        $history = [];
         $mock = new MockHandler([new Response(200, [], json_encode([
             'id' => 'or_1',
             'charges' => [[
@@ -35,10 +37,12 @@ final class CreditCardClientTest extends TestCase
                 ],
             ]],
         ], JSON_THROW_ON_ERROR))]);
+        $handlerStack = HandlerStack::create($mock);
+        $handlerStack->push(Middleware::history($history));
 
         $sdk = new Pagarme(
             new Store('sk_test', Environment::sandbox()),
-            new Client(['handler' => HandlerStack::create($mock), 'base_uri' => 'https://example.test/'])
+            new Client(['handler' => $handlerStack, 'base_uri' => 'https://example.test/'])
         );
 
         $response = $sdk->createCreditCardPayment(new CreditCardRequest(
@@ -51,11 +55,20 @@ final class CreditCardClientTest extends TestCase
             number: '123'
         ));
 
+        $payload = json_decode((string) $history[0]['request']->getBody(), true, 512, JSON_THROW_ON_ERROR);
+
         $this->assertSame('ch_1', $response->tid);
         $this->assertSame(PaymentStatus::APPROVED, $response->status);
         $this->assertSame(3, $response->installments);
         $this->assertSame(50.0, $response->installmentAmount);
         $this->assertSame('nsu-1', $response->nsu);
+        $this->assertSame([
+            'line_1' => '100, Rua A, Centro',
+            'zip_code' => '01234567',
+            'city' => 'Sao Paulo',
+            'state' => 'SP',
+            'country' => 'BR',
+        ], $payload['payments'][0]['credit_card']['card']['billing_address']);
     }
 
     private function customer(): Customer

@@ -337,9 +337,12 @@ class PagarmeBaseClient
         ]];
     }
 
-    private function buildAddressPayload(Address $address): ?array
+    protected function buildAddressPayload(Address $address): ?array
     {
-        $line1 = trim($address->number . ', ' . $address->street, " ,");
+        $line1 = implode(', ', array_filter(
+            [$address->number, $address->street, $address->neighborhood],
+            static fn(string $part): bool => trim($part) !== ''
+        ));
         $zipCode = preg_replace('/\D/', '', $address->zipCode);
         $state = strtoupper(substr(trim($address->state), 0, 2));
         $city = trim($address->city);
