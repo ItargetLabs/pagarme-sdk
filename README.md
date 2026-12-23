@@ -184,7 +184,7 @@ Observações:
 - Só `REJECTED` ou `CANCELLED` liberam nova tentativa, com outra referência. `PENDING` não é recusa: consulte de novo.
 - Deixe desligada a [retentativa offline](https://docs.pagar.me/docs/retentativa-autom%C3%A1tica) no painel do Pagar.me: com ela, uma cobrança recusada pode ser aprovada horas depois, quando a pessoa já pagou de outro jeito.
 - O Pagar.me [identifica o cliente pelo e-mail](https://docs.pagar.me/reference/criar-cliente-1): duas pessoas com o mesmo e-mail viram um cliente só. Guardar o cartão da segunda troca o nome e o documento da primeira no Pagar.me e, se for o mesmo cartão, remover o de uma remove o da outra.
-- O corpo do erro do Pagar.me traz a requisição de volta, e o [exemplo da documentação](https://docs.pagar.me/reference/criar-cart%C3%A3o) mostra nela o número e o CVV (no sandbox eles não vieram). `PagarmeApiException` leva só a mensagem e os erros, sem a requisição e sem esse corpo.
+- O corpo do erro do Pagar.me traz a requisição de volta, e o [exemplo da documentação](https://docs.pagar.me/reference/criar-cart%C3%A3o) mostra nela o número e o CVV (no sandbox eles não vieram). `PagarmeApiException` leva só a mensagem e os erros, sem a requisição e sem esse corpo. Quando o Pagar.me não responde, leva o código e o motivo do cURL, sem o endereço chamado, que traz os ids do cliente e do cartão.
 - Cobrança recorrente é sempre em uma parcela e só a primeira leva CVV.
 - O CVV vai em `credit_card.card.cvv`, junto com o `card_id`. A documentação não trata disso, mas o sandbox confere: com o mesmo cartão, `123` aprova e `612` recusa, como diz o [simulador](https://docs.pagar.me/docs/simulador-psp).
 - Para tentar de novo depois de uma recusa, use outra referência: com a mesma, o Pagar.me devolve a recusa anterior.

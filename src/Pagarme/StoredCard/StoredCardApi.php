@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PagarmeSdk\StoredCard;
 
 use Exception;
+use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Exception\TransferException;
 use PagarmeSdk\Address;
@@ -57,7 +58,7 @@ final class StoredCardApi extends PagarmeBaseClient
     /**
      * @throws PagarmeApiException
      */
-    public function deleteCard(string $customerId, string $cardId): void
+    public function deleteCard(string $customerId, #[\SensitiveParameter] string $cardId): void
     {
         $this->request('DELETE', $this->cardsPath($customerId) . '/' . rawurlencode($cardId));
     }
@@ -97,8 +98,13 @@ final class StoredCardApi extends PagarmeBaseClient
      * @return array<string, mixed>
      * @throws PagarmeApiException
      */
-    protected function request(string $method, string $path, #[\SensitiveParameter] array $options = []): array
-    {
+    protected function request(
+        string $method,
+        #[\SensitiveParameter]
+        string $path,
+        #[\SensitiveParameter]
+        array $options = []
+    ): array {
         try {
             return parent::request($method, $path, $options);
         } catch (Exception $exception) {
@@ -120,9 +126,33 @@ final class StoredCardApi extends PagarmeBaseClient
     {
         $cause = $exception->getPrevious();
         $response = $cause instanceof RequestException ? $cause->getResponse() : null;
-        $message = $response === null ? $exception->getMessage() : $this->reason($response);
-        $code = (int) $exception->getCode();
 
+        return match (true) {
+            $response !== null => $this->apiException($this->reason($response), $response->getStatusCode()),
+            $cause instanceof ConnectException,
+            $cause instanceof RequestException => $this->withoutAnswer($cause->getHandlerContext()),
+            default => $this->apiException($exception->getMessage(), 0),
+        };
+    }
+
+    /**
+     * A mensagem do Guzzle termina com o endereço chamado, que traz os ids do cliente e do cartão. O código e o motivo
+     * do cURL vêm à parte, e faltam quando a falha foi antes de ele ser chamado.
+     *
+     * @param array<string, mixed> $curl
+     */
+    private function withoutAnswer(#[\SensitiveParameter] array $curl): PagarmeApiException
+    {
+        $errno = (int) ($curl['errno'] ?? 0);
+        $message = isset($curl['error'])
+            ? sprintf('cURL error %d: %s', $errno, $curl['error'])
+            : 'Pagar.me sem resposta';
+
+        return $this->apiException($message, $errno);
+    }
+
+    private function apiException(string $message, int $code): PagarmeApiException
+    {
         return new PagarmeApiException($message, $code, new TransferException($message, $code));
     }
 

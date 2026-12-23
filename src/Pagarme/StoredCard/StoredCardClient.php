@@ -75,7 +75,7 @@ final class StoredCardClient
      * @throws PagarmeApiException não dá para dizer que removeu; pode chamar de novo
      * @throws DomainException falta o cliente ou o cartão
      */
-    public function removeStoredCard(string $customerId, string $cardId): bool
+    public function removeStoredCard(string $customerId, #[\SensitiveParameter] string $cardId): bool
     {
         if (trim($customerId) === '' || trim($cardId) === '') {
             throw new DomainException('Para remover o cartão é preciso o cliente e o cartão do Pagar.me');

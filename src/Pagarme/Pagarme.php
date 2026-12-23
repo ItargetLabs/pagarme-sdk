@@ -68,7 +68,7 @@ final class Pagarme
         return $this->storedCardClient()->findChargeByReference($reference);
     }
 
-    public function removeStoredCard(string $customerId, string $cardId): bool
+    public function removeStoredCard(string $customerId, #[\SensitiveParameter] string $cardId): bool
     {
         return $this->storedCardClient()->removeStoredCard($customerId, $cardId);
     }
