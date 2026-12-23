@@ -9,6 +9,7 @@ use PagarmeSdk\Bank\BankClient;
 use PagarmeSdk\Bank\BankRequest;
 use PagarmeSdk\Bank\BankResponse;
 use PagarmeSdk\Bank\BankStatusResponse;
+use PagarmeSdk\CreditCard\CreditCard;
 use PagarmeSdk\CreditCard\CreditCardClient;
 use PagarmeSdk\CreditCard\CreditCardRequest;
 use PagarmeSdk\CreditCard\CreditCardResponse;
@@ -16,6 +17,11 @@ use PagarmeSdk\Pix\PixClient;
 use PagarmeSdk\Pix\PixRequest;
 use PagarmeSdk\Pix\PixResponse;
 use PagarmeSdk\Pix\PixStatusResponse;
+use PagarmeSdk\StoredCard\StoredCard;
+use PagarmeSdk\StoredCard\StoredCardApi;
+use PagarmeSdk\StoredCard\StoredCardCharge;
+use PagarmeSdk\StoredCard\StoredCardChargeRequest;
+use PagarmeSdk\StoredCard\StoredCardClient;
 
 final class Pagarme
 {
@@ -45,6 +51,26 @@ final class Pagarme
         int $installments
     ): CreditCardResponse {
         return $this->creditCardClient()->processInstallmentPayment($request, $installments);
+    }
+
+    public function storeCard(Customer $customer, #[\SensitiveParameter] CreditCard $card): StoredCard
+    {
+        return $this->storedCardClient()->storeCard($customer, $card);
+    }
+
+    public function chargeStoredCard(#[\SensitiveParameter] StoredCardChargeRequest $request): StoredCardCharge
+    {
+        return $this->storedCardClient()->chargeStoredCard($request);
+    }
+
+    public function findChargeByReference(string $reference): ?StoredCardCharge
+    {
+        return $this->storedCardClient()->findChargeByReference($reference);
+    }
+
+    public function removeStoredCard(string $customerId, string $cardId): bool
+    {
+        return $this->storedCardClient()->removeStoredCard($customerId, $cardId);
     }
 
     public function createPixCharge(PixRequest $request): PixResponse
@@ -95,6 +121,11 @@ final class Pagarme
     private function creditCardClient(): CreditCardClient
     {
         return new CreditCardClient($this->store, $this->httpClient);
+    }
+
+    private function storedCardClient(): StoredCardClient
+    {
+        return new StoredCardClient(new StoredCardApi($this->store, $this->httpClient));
     }
 
     private function pixClient(): PixClient

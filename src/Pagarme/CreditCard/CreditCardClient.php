@@ -85,7 +85,7 @@ final class CreditCardClient extends PagarmeBaseClient
             'credit_card' => [
                 'installments' => $request->installments ?? 1,
                 'statement_descriptor' => $request->metadata['statement_descriptor'] ?? null,
-                'card' => $this->buildCardPayload($request),
+                'card' => $this->buildCardPayload($request->creditCard, $request->customer->address),
             ],
         ];
 
@@ -98,26 +98,6 @@ final class CreditCardClient extends PagarmeBaseClient
             $request->metadata,
             $this->withSplit($payment, $request->affiliates)
         );
-    }
-
-    private function buildCardPayload(CreditCardRequest $request): array
-    {
-        $card = [
-            'number' => $request->creditCard->number,
-            'holder_name' => $request->creditCard->holderName,
-            'exp_month' => (int) $request->creditCard->expirationMonth,
-            'exp_year' => (int) $request->creditCard->expirationYear,
-            'cvv' => $request->creditCard->securityCode,
-        ];
-
-        if ($request->customer->address !== null) {
-            $billingAddress = $this->buildAddressPayload($request->customer->address);
-            if ($billingAddress !== null) {
-                $card['billing_address'] = $billingAddress;
-            }
-        }
-
-        return $card;
     }
 
     private function withSplit(array $payment, array $affiliates): array

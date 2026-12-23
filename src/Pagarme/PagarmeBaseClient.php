@@ -9,6 +9,7 @@ use DomainException;
 use Exception;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
+use PagarmeSdk\CreditCard\CreditCard;
 
 class PagarmeBaseClient
 {
@@ -274,7 +275,7 @@ class PagarmeBaseClient
         ];
     }
 
-    private function buildCustomerPayload(Customer $customer): array
+    protected function buildCustomerPayload(Customer $customer): array
     {
         $document = preg_replace('/\D/', '', (string) $customer->document);
         $payload = [
@@ -335,6 +336,23 @@ class PagarmeBaseClient
             'area_code' => substr($digits, -11, 2),
             'number' => $localNumber,
         ]];
+    }
+
+    protected function buildCardPayload(#[\SensitiveParameter] CreditCard $creditCard, ?Address $address): array
+    {
+        $card = [
+            'number' => $creditCard->number,
+            'holder_name' => $creditCard->holderName,
+            'exp_month' => (int) $creditCard->expirationMonth,
+            'exp_year' => (int) $creditCard->expirationYear,
+            'cvv' => $creditCard->securityCode,
+        ];
+        $billingAddress = $address === null ? null : $this->buildAddressPayload($address);
+        if ($billingAddress !== null) {
+            $card['billing_address'] = $billingAddress;
+        }
+
+        return $card;
     }
 
     protected function buildAddressPayload(Address $address): ?array
