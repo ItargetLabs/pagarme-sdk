@@ -127,7 +127,8 @@ echo $cardResponse->status->value;
 
 ## Cartão Salvo
 
-O número do cartão nunca volta do SDK. Guarde só o que `StoredCard` devolve.
+O número do cartão nunca volta do SDK. Guarde só o que `StoredCard` devolve. Guardar são duas chamadas ao Pagar.me, com
+limite de 10 segundos cada; as outras seguem o limite de 30.
 
 ```php
 <?php

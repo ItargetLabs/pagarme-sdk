@@ -21,6 +21,9 @@ use Psr\Http\Message\ResponseInterface;
  */
 final class StoredCardApi extends PagarmeBaseClient
 {
+    /** Guardar um cartão são duas chamadas seguidas, com a pessoa esperando na tela. */
+    private const STORE_TIMEOUT_IN_SECONDS = 10;
+
     /**
      * O Pagar.me identifica o cliente pelo e-mail: se já existir um com o mesmo, atualiza os dados dele.
      *
@@ -29,7 +32,10 @@ final class StoredCardApi extends PagarmeBaseClient
      */
     public function createCustomer(Customer $customer): array
     {
-        return $this->request('POST', 'customers', ['json' => $this->buildCustomerPayload($customer)]);
+        return $this->request('POST', 'customers', [
+            'json' => $this->buildCustomerPayload($customer),
+            'timeout' => self::STORE_TIMEOUT_IN_SECONDS,
+        ]);
     }
 
     /**
@@ -44,6 +50,7 @@ final class StoredCardApi extends PagarmeBaseClient
     ): array {
         return $this->request('POST', $this->cardsPath($customerId), [
             'json' => $this->buildCardPayload($card, $billingAddress),
+            'timeout' => self::STORE_TIMEOUT_IN_SECONDS,
         ]);
     }
 

@@ -62,6 +62,14 @@ abstract class SdkTestCase extends TestCase
         return $decoded;
     }
 
+    /**
+     * @return int|null segundos pedidos na chamada; null quando vale o tempo limite do cliente HTTP
+     */
+    protected function timeoutAt(int $index): ?int
+    {
+        return $this->history[$index]['options']['timeout'] ?? null;
+    }
+
     protected function countRequests(): int
     {
         return count($this->history);

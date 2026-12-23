@@ -78,6 +78,22 @@ final class StoredCardClientTest extends SdkTestCase
         );
     }
 
+    public function testStoreCardWaitsLessThanACharge(): void
+    {
+        $sdk = $this->sdk(
+            $this->json(['id' => self::CUSTOMER_ID]),
+            $this->storedCard(),
+            $this->order('paid')
+        );
+
+        $sdk->storeCard($this->customer(), $this->card());
+        $sdk->chargeStoredCard($this->chargeRequest());
+
+        $this->assertSame(10, $this->timeoutAt(0));
+        $this->assertSame(10, $this->timeoutAt(1));
+        $this->assertNull($this->timeoutAt(2));
+    }
+
     public function testStoreCardWithoutCustomerIdDoesNotSendTheCard(): void
     {
         $sdk = $this->sdk($this->json([]));
