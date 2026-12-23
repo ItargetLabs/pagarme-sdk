@@ -145,8 +145,18 @@ final class StoredCardDataInExceptionTest extends SdkTestCase
         $this->assertFalse($error->wasRefusedByApi());
     }
 
+    public function testErrorThatPagarmeDoesNotTieToAFieldShowsOnlyTheReason(): void
+    {
+        $error = $this->errorOf(
+            static fn (Pagarme $sdk): bool => $sdk->removeStoredCard('cus_1', 'card_1'),
+            [$this->json(['message' => 'The request is invalid.', 'errors' => ['' => ['Card expired.']]], 422)]
+        );
+
+        $this->assertSame('Pagar.me 422: The request is invalid. | Card expired.', $error->getMessage());
+    }
+
     /**
-     * O Pagar.me devolve a requisição inteira quando recusa um cartão.
+     * O exemplo de erro da documentação do Pagar.me traz a requisição de volta, com o número e o CVV.
      */
     private function answerThatRepeatsTheCard(): Response
     {

@@ -6,6 +6,8 @@ namespace PagarmeSdk\StoredCard;
 
 final class StoredCardCharge
 {
+    private const REFUSED_BY_ANTIFRAUD = 'reproved';
+
     /**
      * @param string $chargeId identificador para estorno, webhook e próximas cobranças da recorrência
      * @param string $reference nosso número da venda; confira com o que foi pedido, assim como o valor
@@ -31,7 +33,7 @@ final class StoredCardCharge
     public static function fromOrder(array $order, array $charge): self
     {
         $transaction = (array) ($charge['last_transaction'] ?? []);
-        $gatewayErrors = (array) ($transaction['gateway_response']['errors'] ?? []);
+        $answer = self::answer($transaction);
 
         return new self(
             chargeId: (string) $charge['id'],
@@ -41,10 +43,29 @@ final class StoredCardCharge
             status: StoredCardChargeStatus::fromPagarme((string) ($charge['status'] ?? '')),
             nsu: self::text($transaction, 'acquirer_nsu'),
             authorizationCode: self::text($transaction, 'acquirer_auth_code'),
-            responseCode: self::text($transaction, 'acquirer_return_code'),
-            message: self::text($transaction, 'acquirer_message')
-                ?? self::text((array) ($gatewayErrors[0] ?? []), 'message')
+            responseCode: $answer['code'],
+            message: $answer['message']
         );
+    }
+
+    /**
+     * Quando o antifraude recusa, o adquirente já tinha aprovado: o código e o texto dele diriam que deu certo.
+     *
+     * @param array<string, mixed> $transaction
+     * @return array{code: string|null, message: string|null}
+     */
+    private static function answer(array $transaction): array
+    {
+        if (($transaction['antifraud_response']['status'] ?? null) === self::REFUSED_BY_ANTIFRAUD) {
+            return ['code' => null, 'message' => 'Recusada pelo antifraude do Pagar.me'];
+        }
+        $gatewayErrors = (array) ($transaction['gateway_response']['errors'] ?? []);
+
+        return [
+            'code' => self::text($transaction, 'acquirer_return_code'),
+            'message' => self::text($transaction, 'acquirer_message')
+                ?? self::text((array) ($gatewayErrors[0] ?? []), 'message'),
+        ];
     }
 
     /**

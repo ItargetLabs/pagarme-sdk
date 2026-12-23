@@ -270,6 +270,36 @@ final class StoredCardClientTest extends SdkTestCase
         $this->assertSame('Saldo insuficiente', $charge->message);
     }
 
+    public function testChargeRefusedByAntifraudDoesNotShowTheApprovalOfTheAcquirer(): void
+    {
+        $sdk = $this->sdk($this->order('failed', [
+            'status' => 'not_authorized',
+            'acquirer_return_code' => '0000',
+            'acquirer_message' => 'Transação aprovada com sucesso',
+            'antifraud_response' => ['status' => 'reproved', 'score' => 'very_high', 'provider_name' => 'pagarme'],
+        ]));
+
+        $charge = $sdk->chargeStoredCard($this->chargeRequest());
+
+        $this->assertSame(StoredCardChargeStatus::REJECTED, $charge->status);
+        $this->assertNull($charge->responseCode);
+        $this->assertSame('Recusada pelo antifraude do Pagar.me', $charge->message);
+    }
+
+    public function testApprovedByAntifraudKeepsTheReasonOfTheAcquirer(): void
+    {
+        $sdk = $this->sdk($this->order('failed', [
+            'acquirer_return_code' => '51',
+            'acquirer_message' => 'Saldo insuficiente',
+            'antifraud_response' => ['status' => 'approved'],
+        ]));
+
+        $charge = $sdk->chargeStoredCard($this->chargeRequest());
+
+        $this->assertSame('51', $charge->responseCode);
+        $this->assertSame('Saldo insuficiente', $charge->message);
+    }
+
     public function testChargeThatDidNotReachTheAcquirerTellsTheReasonOfPagarme(): void
     {
         $sdk = $this->sdk($this->order('failed', [

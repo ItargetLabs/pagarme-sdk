@@ -105,8 +105,9 @@ final class StoredCardApi extends PagarmeBaseClient
     }
 
     /**
-     * A exceção original leva a requisição e, na recusa, o Pagar.me devolve o número do cartão e o CVV no corpo. Só
-     * a mensagem e os erros passam adiante. O tipo da causa é mantido para quem classifica o erro por ela.
+     * A exceção original leva a requisição, e o corpo do erro do Pagar.me a traz de volta: o exemplo da documentação
+     * mostra o número do cartão e o CVV. Só a mensagem e os erros passam adiante. O tipo da causa é mantido para quem
+     * classifica o erro por ela.
      */
     private function withoutCardData(#[\SensitiveParameter] Exception $exception): PagarmeApiException
     {
@@ -123,7 +124,7 @@ final class StoredCardApi extends PagarmeBaseClient
         $body = (array) json_decode((string) $response->getBody(), true);
         $reasons = is_string($body['message'] ?? null) ? [$body['message']] : [];
         foreach ((array) ($body['errors'] ?? []) as $field => $messages) {
-            $reasons[] = $field . ': ' . implode(' ', array_filter((array) $messages, is_string(...)));
+            $reasons[] = ltrim($field . ': ' . implode(' ', array_filter((array) $messages, is_string(...))), ': ');
         }
 
         return rtrim('Pagar.me ' . $response->getStatusCode() . ': ' . implode(' | ', $reasons), ': ');
