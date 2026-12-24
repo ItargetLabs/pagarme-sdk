@@ -63,12 +63,19 @@ final class CreditCardClientTest extends TestCase
         $this->assertSame(50.0, $response->installmentAmount);
         $this->assertSame('nsu-1', $response->nsu);
         $this->assertSame([
-            'line_1' => '100, Rua A, Centro',
-            'zip_code' => '01234567',
-            'city' => 'Sao Paulo',
-            'state' => 'SP',
-            'country' => 'BR',
-        ], $payload['payments'][0]['credit_card']['card']['billing_address']);
+            'number' => '4111111111111111',
+            'holder_name' => 'Cliente Teste',
+            'exp_month' => 12,
+            'exp_year' => 2030,
+            'cvv' => '123',
+            'billing_address' => [
+                'line_1' => '100, Rua A, Centro',
+                'zip_code' => '01234567',
+                'city' => 'Sao Paulo',
+                'state' => 'SP',
+                'country' => 'BR',
+            ],
+        ], $payload['payments'][0]['credit_card']['card']);
     }
 
     private function customer(): Customer
